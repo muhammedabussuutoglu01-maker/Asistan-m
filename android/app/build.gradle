@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+    sourceSets { main { assets.srcDirs = ['../../site'] } }
+    namespace 'com.vardiya.asistan'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.vardiya.asistan'
+        minSdk 24
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "1.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '1'}"
+    }
+}

@@ -1,0 +1,122 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Anneciğimin Asistanı</title>
+<meta name="claude:search" content="Türkçe, İslami temalı sohbet ve yazı asistanı. Sohbet edilir, metin hazırlanıp PDF yapılır; dualar, zikirmatik, namaz takibi, Esmaül Hüsna ve yapılacaklar listesi vardır. Koyu yeşil ve altın renkli, büyük yazılı bir telefon uygulamasıdır.">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#04100d;--card:#10261f;--ink:#eef6f1;--mut:#97b3a7;--gold:#e2bd68;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{background:radial-gradient(120% 60% at 50% 100%,#12463a,var(--bg) 70%);color:var(--ink);font:19px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit;background:var(--card);border:1px solid #2b5245;border-radius:26px;padding:10px 18px}
+input,textarea,select{width:100%}
+header,footer{padding:10px 14px;display:flex;gap:8px;align-items:center}header b{flex:1;font-weight:500}header b small{color:var(--gold)}
+main{flex:1;overflow:auto;padding:8px 16px;display:flex;flex-direction:column;gap:12px}
+.hero{margin:auto;text-align:center}.hero i{font-size:64px;color:var(--gold);font-style:normal}.ar{font-size:1.5em;color:var(--gold);direction:rtl;text-align:center}
+.msg,.card{white-space:pre-wrap;padding:12px 16px;border-radius:20px;background:var(--card)}.me{align-self:flex-end;background:#1d5a47}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.gold,.on{background:var(--gold);color:#1b1503;font-weight:700}
+footer{flex-direction:column}.bar{display:flex;gap:6px;width:100%;background:var(--card);border-radius:34px;padding:8px}.bar input{border:0;padding:8px;min-width:0}.bar button{padding:8px 14px}
+nav{position:fixed;inset:0;background:var(--bg);overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 40px;z-index:2}nav button{display:block;width:100%;text-align:left;border:0;background:none;padding:14px 6px}
+[hidden]{display:none!important}
+dialog{margin:auto;width:92vw;max-width:460px;background:var(--card);color:var(--ink);border:2px solid var(--gold);border-radius:24px;padding:22px;text-align:center}dialog::backdrop{background:#000c}dialog button{width:100%;margin-top:10px}
+</style></head><body>
+<header><button id="menu" aria-label="Menü">☰</button><b>Anneciğim <small>☪ Asistan</small></b><button id="new" aria-label="Yeni sohbet">✎</button><button id="set" aria-label="Ayarlar">⚙️</button></header>
+<main id="m"></main>
+<footer id="f"><div><button id="chat" class="on">Sohbet</button> <button id="task">Görev</button></div>
+<div class="bar"><button id="plus" aria-label="Şablonlar">＋</button><input id="q" placeholder="Bana sor anneciğim" aria-label="Mesaj"><button id="mic" aria-label="Konuş">🎤</button><button id="go" class="gold" aria-label="Gönder">➤</button></div></footer>
+<nav id="nav" hidden></nav>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.20/build/pdfmake.min.js"></script><script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.20/build/vfs_fonts.js"></script>
+<script>
+const $=s=>document.querySelector(s),m=$('#m'),q=$('#q');
+const get=(k,d)=>{try{return JSON.parse(localStorage['a_'+k])??d}catch{return d}},put=(k,v)=>{try{localStorage['a_'+k]=JSON.stringify(v)}catch{modal('Kaydedilemedi. Telefonda yer aç.')}};
+const h=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.flat());return e};
+const b=(t,f,c='')=>h('button',{textContent:t,onclick:f,className:c});
+const C=window.claude;let sample,dl,dict,mode='chat',chats=get('chats',[]),cur=null,busy=false;
+C?.use('sample').then(x=>sample=x);C?.use('downloads').then(x=>dl=x);C?.use('dictation').then(x=>dict=x);
+function modal(text,opts=['Tamam']){return new Promise(ok=>{const d=h('dialog',{oncancel:e=>e.preventDefault()},h('p',{textContent:text}),opts.map((o,i)=>b(o,()=>{d.close();d.remove();ok(i)},i?'':'gold')));document.body.append(d);d.showModal()})}
+async function dua(){if(await modal('🎉 Bitti anneciğim!\nOğluna dua ettin mi? 🤲',['Ettim 🤍','Şimdi edeceğim'])){await modal('رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي\n\nRabbic’alnî mukîmes-salâti ve min zürriyyetî\n“Rabbim, beni ve neslimi namazı dosdoğru kılanlardan eyle.” (İbrâhim 40)')}else{put('dua',get('dua',0)+1);await modal('Allah kabul etsin anneciğim 🤍')}}
+const hicri=()=>{try{return new Intl.DateTimeFormat('tr-TR-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}).format(new Date())}catch{return''}};
+function page(...x){$('#nav').hidden=true;$('#f').hidden=true;m.replaceChildren(...x.flat())}
+function show(){$('#nav').hidden=true;$('#f').hidden=false;
+ if(!cur?.msgs.length){m.replaceChildren(h('div',{className:'hero'},h('p',{className:'ar',textContent:'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ'}),h('i',{textContent:'۞'}),h('h2',{textContent:(new Date().getDay()==5?'Hayırlı cumalar':'Selamün aleyküm')+' anneciğim.'}),h('p',{textContent:hicri()})));return}
+ m.replaceChildren(...cur.msgs.flatMap(x=>[h('div',{className:'msg'+(x.role=='user'?' me':''),textContent:x.text}),...(x.role=='user'?[]:[h('div',{className:'row'},b('🔊 Oku',()=>read(x.text)),b('Kopyala',()=>navigator.clipboard.writeText(x.text).catch(()=>modal('Kopyalanamadı.'))),b('PDF',()=>pdf(x.text)),cur.mode=='task'?b('✅ Bitti',dua,'gold'):[])])]));m.scrollTop=m.scrollHeight}
+function read(t){if(speechSynthesis.speaking)return speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';speechSynthesis.speak(u)}
+async function pdf(t){try{const p=pdfMake.createPdf({content:[{text:t,fontSize:13,lineHeight:1.4}]});if(!C){p.download('yazim.pdf');return dua()}p.getBlob(async data=>{try{await dl.save({filename:'yazim.pdf',data});dua()}catch{modal('PDF indirilemedi.')}})}catch{modal('PDF hazırlanamadı. İnterneti kontrol et.')}}
+const RULES={chat:'Sen bir annenin nazik Türkçe asistanısın. Sade, kısa ve saygılı yanıt ver. Ayet veya hadis uydurma; emin olmadığını söyle. Dinî hüküm (fetva) verme, Diyanet Alo 190’a yönlendir. Düz metin yaz.',task:'Anlatılanı istenen türde düzgün bir Türkçe metne dönüştür. Hiçbir ad, tarih veya yer uydurma. Yalnız metni düz yazı olarak ver.'};
+async function ask(){const t=q.value.trim();if(!t||busy)return;
+ if(!C&&!get('key','')){await modal('Önce ayarlardan API anahtarını girmelisin.');return settings()}
+ if(!cur||cur.mode!=mode){cur={mode,title:t.slice(0,40),msgs:[]};chats.unshift(cur)}
+ const c=cur;c.msgs.push({role:'user',text:t});q.value='';busy=true;show();m.append(h('p',{textContent:'۞ Yazıyorum…'}));
+ try{let a;const hist=c.msgs.slice(-10);
+  if(C){if(!sample)throw Error('Yapay zekâ şu an hazır değil.');a=(await sample([{role:'user',content:RULES[c.mode]},{role:'assistant',content:'Tamam.'},...hist.map(x=>({role:x.role,content:x.text}))])).text}
+  else{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(get('model','gemini-3.8-flash'))}:generateContent`,{method:'POST',signal:AbortSignal.timeout(90000),headers:{'Content-Type':'application/json','x-goog-api-key':get('key','')},body:JSON.stringify({systemInstruction:{parts:[{text:RULES[c.mode]}]},contents:hist.map(x=>({role:x.role=='user'?'user':'model',parts:[{text:x.text}]}))})});
+   if(!r.ok)throw Error(r.status==429?'Kullanım sınırı doldu, biraz sonra dene.':'API hatası '+r.status+'. Anahtarı ve model adını kontrol et.');
+   a=(await r.json()).candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join('')}
+  c.msgs.push({role:'assistant',text:a});put('chats',chats.slice(0,40))}
+ catch(e){c.msgs.pop();q.value=t;await modal(e.message||'Bağlantı kurulamadı.')}
+ busy=false;if(cur==c&&!$('#f').hidden)show()}
+function settings(){const k=h('input',{type:'password',value:get('key',''),placeholder:'Gemini API anahtarı',ariaLabel:'API anahtarı'}),md=h('input',{value:get('model','gemini-3.8-flash'),ariaLabel:'Model'}),
+ z=n=>{put('zoom',Math.max(17,Math.min(29,get('zoom',19)+n)));zoom()};
+ page(h('h2',{textContent:'⚙️ Ayarlar'}),h('p',{textContent:C?'Claude içinde anahtar gerekmez; Claude cevap verir. Anahtar, uygulama Claude dışında açılınca kullanılır.':'Anahtarı aistudio.google.com adresinden al. Yalnız bu telefonda saklanır.'}),k,h('p',{textContent:'Model'}),md,
+ b('Kaydet',async()=>{put('key',k.value.trim());put('model',md.value.trim());await modal('Kaydedildi 🤍');show()},'gold'),b('Anahtarı sil',()=>{put('key','');k.value=''}),h('div',{className:'row'},b('A− Küçük yazı',()=>z(-2)),b('A+ Büyük yazı',()=>z(2))),b('❓ Öğretici',tutorial),b('← Geri',show))}
+const zoom=()=>document.body.style.fontSize=get('zoom',19)+'px';
+const DUA=[['İlim duası (Tâhâ 114)','رَبِّ زِدْنِي عِلْمًا','Rabbî zidnî ilmâ','Rabbim, ilmimi artır.'],['Dünya ve ahiret (Bakara 201)','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ','Rabbenâ âtinâ fid-dünyâ haseneten ve fil-âhirati haseneten ve kınâ azâben-nâr','Rabbimiz, bize dünyada da ahirette de iyilik ver, bizi ateş azabından koru.'],['Anne baba için (İsrâ 24)','رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا','Rabbirhamhümâ kemâ rabbeyânî sagîrâ','Rabbim, küçükken beni yetiştirdikleri gibi sen de onlara merhamet et.'],['Gönül ferahlığı (Tâhâ 25-26)','رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي','Rabbişrah lî sadrî ve yessir lî emrî','Rabbim, gönlüme ferahlık ver, işimi kolaylaştır.']];
+const ESMA='Er-Rahmân: çok merhametli|Er-Rahîm: merhameti bol|Es-Selâm: esenlik veren|El-Latîf: lütfu ince|El-Vedûd: çok seven, sevilen|Er-Rezzâk: rızık veren|El-Kerîm: çok cömert|El-Hafîz: koruyan|El-Gafûr: çok bağışlayan|Es-Sabûr: çok sabırlı'.split('|');
+function zikir(){const n=get('zikir',0),ad=['Sübhânallah','Elhamdülillah','Allâhu ekber'][Math.floor(n/33)%3];
+ page(h('h2',{textContent:'📿 Zikirmatik'}),h('p',{className:'ar',textContent:ad}),b(`${n%33} / 33`,()=>{put('zikir',n+1);navigator.vibrate?.(n%33==32?300:30);zikir()},'gold'),b('Sıfırla',()=>{put('zikir',0);zikir()}))}
+function namaz(){const day=new Date().toDateString(),s=get('namaz',{}),v=s.day==day?s.v:[];
+ page(h('h2',{textContent:'🕌 Bugünkü namazlarım'}),['Sabah','Öğle','İkindi','Akşam','Yatsı'].map(n=>b((v.includes(n)?'✅ ':'⬜ ')+n,()=>{put('namaz',{day,v:v.includes(n)?v.filter(x=>x!=n):[...v,n]});namaz()})))}
+function todo(){const l=get('todo',[]),i=h('input',{placeholder:'Yeni iş ya da alışveriş'}),up=()=>{put('todo',l);todo()};
+ page(h('h2',{textContent:'📝 Yapılacaklar'}),i,b('Ekle',()=>{if(i.value.trim()){l.push(i.value.trim());up()}},'gold'),l.map((t,n)=>b('⬜ '+t,()=>{l.splice(n,1);put('todo',l);todo();dua()})))}
+function menu(){const nav=$('#nav');nav.hidden=false;const find=h('input',{placeholder:'🔍 Sohbetlerde ara',oninput:()=>list.childNodes.forEach(x=>x.hidden=!x.textContent.toLocaleLowerCase('tr').includes(find.value.toLocaleLowerCase('tr')))}),
+ list=h('div',{},chats.map(c=>b(c.title,()=>{cur=c;setMode(c.mode);show()})));
+ nav.replaceChildren(b('✕ Kapat',()=>nav.hidden=true),b('🤲 Dualar',()=>page(h('h2',{textContent:'Dualar'}),DUA.map(d=>h('div',{className:'card'},h('b',{textContent:d[0]}),h('p',{className:'ar',textContent:d[1]}),h('p',{textContent:d[2]+'\n\n'+d[3]}))))),b('📿 Zikirmatik',zikir),b('🕌 Namaz takibi',namaz),b('✨ Esmaül Hüsna',()=>page(h('h2',{textContent:'Esmaül Hüsna’dan'}),ESMA.map(e=>h('div',{className:'card',textContent:e})))),b('📝 Yapılacaklar',todo),b('⚙️ Ayarlar',settings),h('hr'),find,list)}
+function setMode(x){mode=x;$('#chat').className=x=='chat'?'on':'';$('#task').className=x=='task'?'on':'';q.placeholder=x=='chat'?'Bana sor anneciğim':'Ne yazayım anneciğim?'}
+async function tutorial(){for(const t of ['Hoş geldin anneciğim! Alttaki kutuya yaz ya da 🎤 ile konuş, sonra ➤ düğmesine bas.','“Sohbet” soru sormak için, “Görev” dilekçe, mesaj gibi yazılar için.','☰ menüde dualar, zikirmatik, namaz takibi ve eski sohbetlerin var. ⚙️ ayarlardır.'])await modal(t,['İleri']);put('ogr',1)}
+let sr;$('#mic').onclick=async()=>{const add=t=>q.value=(q.value+' '+t).trim();
+ try{if(C){if(!dict)throw 0;if(sr){sr=0;return await dict.stop()}sr=1;const p=dict.start();dict.onFinal(x=>add(x.text));dict.onState(x=>{if(x.state=='idle')sr=0});await p}
+  else{if(sr){sr.stop();return}sr=new(window.SpeechRecognition||window.webkitSpeechRecognition)();sr.lang='tr-TR';sr.onresult=e=>add(e.results[0][0].transcript);sr.onend=()=>sr=0;sr.start()}}
+ catch{sr=0;modal('Mikrofon açılamadı. Klavyendeki mikrofonu kullanabilirsin.')}};
+$('#plus').onclick=async()=>{const s=['Resmî dilekçe','Davetiye','Tebrik mesajı','Cuma mesajı'],i=await modal('Ne hazırlayalım?',[...s,'Vazgeç']);if(i<4){cur=null;setMode('task');show();q.value=s[i]+': ';q.focus()}};
+$('#go').onclick=ask;q.onkeydown=e=>{if(e.key=='Enter')ask()};$('#menu').onclick=menu;$('#set').onclick=settings;$('#new').onclick=()=>{cur=null;show()};$('#chat').onclick=()=>setMode('chat');$('#task').onclick=()=>setMode('task');
+zoom();show();(async()=>{if(!get('ogr'))await tutorial();await modal('🌷 Hoşgeldin Anneciğim 🌷',['Bismillah, giriş yap'])})();
+</script><style>
+@keyframes up{from{opacity:0;transform:translateY(22px) scale(.96)}}@keyframes side{from{transform:translateX(-100%)}}@keyframes spin{to{transform:rotate(1turn)}}@keyframes fall{to{transform:translateY(110vh) rotate(1turn)}}
+main>*,dialog[open]{animation:up .45s both}main>:nth-child(2){animation-delay:.06s}main>:nth-child(3){animation-delay:.12s}main>:nth-child(4){animation-delay:.18s}main>:nth-child(n+5){animation-delay:.24s}
+nav{animation:side .35s ease-out}nav button{animation:up .4s both}button{transition:transform .15s,background .3s}button:active{transform:scale(.92)}body{transition:background .5s,color .5s}
+.hero i{display:inline-block;animation:spin 14s linear infinite}.fx{position:fixed;top:-40px;z-index:9;pointer-events:none;color:var(--gold);animation:fall 2.5s linear forwards}
+.circle{width:200px;height:200px;border-radius:50%;background:var(--gold);margin:30px auto;transition:transform 4s}
+body.bold{font-weight:700}a{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
+</style>
+<script>
+const TH=[['#04100d','#10261f','#eef6f1','#e2bd68','#12463a'],['#060b1c','#141f3d','#eef2ff','#e2bd68','#1c2f66'],['#1a0a10','#33151f','#fff0f3','#f0b8a0','#5c2033'],['#fbf7ee','#ffffff','#1d2b25','#c99a35','#e4efe6']];
+function theme(n){const t=TH[n];['--bg','--card','--ink','--gold'].forEach((v,i)=>document.documentElement.style.setProperty(v,t[i]));document.body.style.background=`radial-gradient(120% 60% at 50% 100%,${n==3?t[4]:t[4]},${t[0]} 70%)`;$('.me')&&show();put('theme',n)}
+function party(){for(let i=0;i<30;i++){const s=h('span',{className:'fx',textContent:['☪','✦','۞','🌷'][i%4]});s.style.left=Math.random()*95+'vw';s.style.animationDelay=Math.random()+'s';document.body.append(s);setTimeout(()=>s.remove(),3600)}}
+const odua=dua;dua=()=>{party();return odua()};
+const T=t=>h('h2',{textContent:t}),P=t=>h('p',{textContent:t}),I=(p,type='text')=>h('input',{placeholder:p,ariaLabel:p,type});
+const sure=async()=>await modal('Silinsin mi?',['Evet, sil','Vazgeç'])==0;
+function list(k,title,ph){const l=get(k,[]),i=h('textarea',{placeholder:ph,rows:3});page(T(title),i,b('Kaydet',()=>{if(!i.value.trim())return;l.unshift({t:i.value.trim(),d:new Date().toLocaleDateString('tr-TR')});put(k,l);list(k,title,ph)},'gold'),l.map((x,n)=>h('div',{className:'card'},x.d+'\n'+x.t+'\n',b('Sil',async()=>{if(await sure()){l.splice(n,1);put(k,l);list(k,title,ph)}}))))}
+function count(k,title,goal){const n=get(k,0),set=v=>{put(k,Math.max(0,v));count(k,title,goal)};page(T(title),h('h2',{className:'ar',textContent:goal?n+' / '+goal:n}),b('＋1',()=>{set(n+1);if(goal&&n+1==goal)party()},'gold'),b('−1',()=>set(n-1)))}
+const today=()=>new Date().toDateString();
+function water(){if(get('wd')!=today()){put('wd',today());put('su',0)}count('su','💧 Bugün içtiğim su (bardak)',8)}
+function meds(){const l=get('ilac',[]),s=get('id',{}),v=s.d==today()?s.v:[],i=I('İlaç adı ve saati');page(T('💊 İlaçlarım'),P('Bu liste alarm çalmaz; içtikçe işaretle.'),i,b('Ekle',()=>{if(i.value.trim()){put('ilac',[...l,i.value.trim()]);meds()}},'gold'),l.map(x=>b((v.includes(x)?'✅ ':'⬜ ')+x,()=>{put('id',{d:today(),v:v.includes(x)?v.filter(y=>y!=x):[...v,x]});meds()})),b('Listeyi temizle',async()=>{if(await sure()){put('ilac',[]);meds()}}))}
+function hatim(){const v=get('hatim',[]);page(T('📖 Hatim takibi: '+v.length+' / 30 cüz'),h('div',{className:'row'},[...Array(30)].map((_,i)=>b(String(i+1),()=>{put('hatim',v.includes(i)?v.filter(x=>x!=i):[...v,i]);if(v.length==29&&!v.includes(i))party();hatim()},v.includes(i)?'gold':''))))}
+function zekat(){const a=I('Toplam birikim ve altın (TL)','number'),d=I('Borçlar (TL)','number'),n=I('Nisab: 80,18 gr altının TL değeri','number'),o=P('');page(T('🪙 Zekât hesabı'),a,d,n,b('Hesapla',()=>{const x=a.value-d.value;o.textContent=!n.value?'Güncel nisab değerini yaz.':x>=+n.value?'Yaklaşık zekât: '+(x*.025).toLocaleString('tr-TR')+' TL':'Nisabın altında görünüyor.'},'gold'),o,P('Kesin durum için Alo 190’a danış.'))}
+function money(){const l=get('para',[]),a=I('Ne aldım?'),n=I('Tutar (TL)','number');page(T('🧾 Harcama defteri'),P('Toplam: '+l.reduce((s,x)=>s+x.n,0).toLocaleString('tr-TR')+' TL'),a,n,b('Ekle',()=>{if(+n.value){put('para',[{a:a.value,n:+n.value},...l]);money()}},'gold'),l.map(x=>h('div',{className:'card',textContent:x.a+' — '+x.n+' TL'})),b('Temizle',async()=>{if(await sure()){put('para',[]);money()}}))}
+function days(){const l=get('gun',[]),a=I('Kimin / neyin günü?'),d=I('Tarih','date'),left=s=>{const n=new Date();n.setHours(0,0,0,0);const [,mo,da]=s.split('-').map(Number),x=new Date(n.getFullYear(),mo-1,da);if(x<n)x.setFullYear(x.getFullYear()+1);return Math.round((x-n)/864e5)};page(T('🎂 Önemli günler'),a,d,b('Ekle',()=>{if(a.value&&d.value){put('gun',[...l,{a:a.value,d:d.value}]);days()}},'gold'),l.map(x=>h('div',{className:'card',textContent:x.a+': '+left(x.d)+' gün kaldı'})))}
+function people(){const l=get('kisi',[]),a=I('İsim (örn. Oğlum)'),n=I('Telefon','tel');page(T('📞 Sevdiklerim'),a,n,b('Ekle',()=>{if(a.value&&n.value){put('kisi',[...l,{a:a.value,n:n.value}]);people()}},'gold'),l.map(x=>h('div',{className:'card'},h('a',{href:'tel:'+x.n.replace(/[^\d+]/g,''),textContent:'📞 '+x.a+' ara'}))))}
+const sos=()=>page(T('🆘 Acil yardım'),h('a',{href:'tel:112',textContent:'📞 112’yi ara'}),P('Açılmazsa telefonun tuşlarından 112 yaz.'));
+let tm;function timer(){const i=I('Kaç dakika?','number'),o=h('h2',{className:'ar'});page(T('⏲️ Mutfak sayacı'),P('Uygulama açık kalmalı.'),i,b('Başlat',()=>{if(!(i.value>0))return;clearInterval(tm);const end=Date.now()+i.value*6e4;tm=setInterval(()=>{const s=Math.max(0,Math.round((end-Date.now())/1000));o.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(!s){clearInterval(tm);navigator.vibrate?.([500,200,500]);read('Süre doldu anneciğim');modal('⏲️ Süre doldu!')}},500)},'gold'),o)}
+const big=()=>{const i=I('Büyütülecek yazı'),o=h('p');o.style.fontSize='3em';i.oninput=()=>o.textContent=i.value;page(T('🔎 Dev yazı'),i,o)};
+function daily(){const n=Math.floor(Date.now()/864e5),d=DUA[n%DUA.length];page(T('🌙 Günün duası ve esması'),P(d[0]),h('p',{className:'ar',textContent:d[1]}),P(d[3]),h('div',{className:'card',textContent:ESMA[n%ESMA.length]}))}
+const Q=[['İslam’ın şartı kaçtır?','5','6','4'],['İmanın şartı kaçtır?','6','5','7'],['Kur’an’da kaç sure vardır?','114','104','124'],['Oruç hangi ayda farzdır?','Ramazan','Recep','Şaban'],['İlk inen ayet hangi kelimeyle başlar?','Oku','Yaz','Dinle']];
+function quiz(n=0,p=0){if(n==Q.length){party();return page(T(`Puan: ${p} / ${n} 🌷`),b('Tekrar',()=>quiz(),'gold'))}const [s,...o]=Q[n];page(T(s),o.map((x,i)=>[x,i]).sort(()=>Math.random()-.5).map(([x,i])=>b(x,async()=>{await modal(i?'Doğrusu: '+o[0]:'Maşallah, doğru! 🤍');quiz(n+1,p+!i)})))}
+function game(){const c=[...'🌷🌙🕌📿🌴⭐'].flatMap(x=>[x,x]).sort(()=>Math.random()-.5);let open=[],done=0;page(T('🧠 Hafıza oyunu'),h('div',{className:'row'},c.map(x=>b('❔',function(){if(open.length>1||this.textContent!='❔')return;this.textContent=x;open.push(this);if(open.length<2)return;if(open[0].textContent==x){open=[];if(++done==6)party()}else setTimeout(()=>{open.forEach(e=>e.textContent='❔');open=[]},800)}))))}
+let br;function breath(){clearInterval(br);const c=h('div',{className:'circle'}),t=h('h2',{className:'ar',textContent:'Hazır ol'});c.style.transform='scale(.5)';page(T('🍃 Nefes al'),t,c);let on=0;br=setInterval(()=>{if(!c.isConnected)return clearInterval(br);on=!on;t.textContent=on?'Nefes al':'Nefes ver';c.style.transform=`scale(${on?1:.5})`},4000)}
+async function backup(){const o={};Object.keys(localStorage).filter(k=>k.startsWith('a_')&&k!='a_key').forEach(k=>o[k]=localStorage[k]);const data=new Blob([JSON.stringify(o)]);try{if(C)await dl.save({filename:'anne-yedek.json',data});else h('a',{href:URL.createObjectURL(data),download:'anne-yedek.json'}).click()}catch{modal('Yedek alınamadı.')}}
+function restore(){const f=h('input',{type:'file',accept:'.json',onchange:async()=>{try{const o=JSON.parse(await f.files[0].text());for(const k in o)if(k.startsWith('a_')&&k!='a_key')localStorage[k]=o[k];chats=get('chats',[]);cur=null;await modal('Yedek yüklendi 🤍');show()}catch{modal('Bu dosya okunamadı.')}}});page(T('📂 Yedekten yükle'),f)}
+const bold=()=>{put('bold',!get('bold'));document.body.classList.toggle('bold',get('bold'))};
+function clock(){const o=h('h1',{className:'ar'});page(o,P(new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long'})),P(hicri()));const f=()=>{o.textContent=new Date().toLocaleTimeString('tr-TR');if(o.isConnected)setTimeout(f,1000)};page(o,...[...m.children].slice(1));f()}
+const MORE=[['🌙 Günün duası',daily],['📖 Hatim',hatim],['🕌 Kaza namazı',()=>count('kaza','Kaza namazı borcum')],['🌙 Kaza orucu',()=>count('oruc','Kaza orucu borcum')],['🪙 Zekât',zekat],['💧 Su takibi',water],['💊 İlaçlarım',meds],['📔 Günlüğüm',()=>list('gunluk','📔 Günlüğüm','Bugün neler oldu?')],['🤍 Şükür defteri',()=>list('sukur','🤍 Şükür defteri','Bugün neye şükrettin?')],['🍲 Tariflerim',()=>list('tarif','🍲 Tariflerim','Yemek adı, malzemeler, yapılışı')],['🧾 Harcamalar',money],['🎂 Önemli günler',days],['📞 Sevdiklerim',people],['🆘 Acil',sos],['⏲️ Sayaç',timer],['🕰️ Büyük saat',clock],['🔎 Dev yazı',big],['❓ Bilgi testi',()=>quiz()],['🧠 Hafıza oyunu',game],['🍃 Nefes',breath],['🎨 Tema değiştir',()=>{theme((get('theme',0)+1)%4)}],['🅱️ Kalın yazı',bold],['🎉 Kutlama',party],['💾 Yedek al',backup],['📂 Yedek yükle',restore]];
+const om=menu;$('#menu').onclick=()=>{om();const n=$('#nav');n.firstChild.after(...MORE.map(([t,f])=>b(t,()=>{n.hidden=true;f()})),h('hr'))};
+theme(get('theme',0));document.body.classList.toggle('bold',!!get('bold'));
+</script>
+</body></html>
