@@ -1,6 +1,10 @@
 /* Yalnız Android uygulamasında yüklenir: WebView'de olmayan özellikler telefona yönlendirilir. */
 (function () {
   if (!window.Telefon) return;
+  /* Sessiz kalan hatalar ekranda görünsün */
+  const goster = x => alert('Uygulama hatası: ' + x);
+  addEventListener('error', e => { if (e.message) goster(e.message + ' (satır ' + e.lineno + ')'); });
+  addEventListener('unhandledrejection', e => goster((e.reason && e.reason.message) || e.reason));
   const def = (o, k, v) => Object.defineProperty(o, k, { configurable: true, value: v });
   def(navigator, 'clipboard', { writeText: t => { Telefon.kopyala(String(t)); return Promise.resolve(); } });
   window.SpeechSynthesisUtterance = function (t) { this.text = t; };
